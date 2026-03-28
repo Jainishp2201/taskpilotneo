@@ -20,7 +20,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
 
   void _shareReceipt(BillModel bill) {
     final netAmount = bill.amount - bill.kasar;
-    final text = "💸 TaskPilot Payment Receipt\n"
+    final text = "TaskPilot Payment Receipt\n"
         "--------------------------\n"
         "Party: ${bill.partyName}\n"
         "Bill Amount: ₹${bill.amount}\n"

@@ -16,18 +16,7 @@ class PartyHomeScreen extends StatefulWidget {
 
 class _PartyHomeScreenState extends State<PartyHomeScreen> {
   final _noteController = TextEditingController();
-  final _partyNameController = TextEditingController();
-  final _requestTypeController = TextEditingController(text: "Pick");
   DateTime _selectedDateTime = DateTime.now();
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final auth = context.read<AuthProvider>();
-      _partyNameController.text = auth.user?.username ?? "";
-    });
-  }
 
   Future<void> _pickDateTime() async {
     final date = await showDatePicker(
@@ -59,17 +48,13 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
   }
 
   void _submitRequest() {
+    final auth = context.read<AuthProvider>();
     final taskProvider = context.read<TaskProvider>();
-
-    if (_partyNameController.text.isEmpty || _requestTypeController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Please fill all fields!")));
-      return;
-    }
 
     final newRequest = RequestModel(
       id: "R${DateTime.now().millisecondsSinceEpoch}",
-      partyName: _partyNameController.text.trim(),
-      type: _requestTypeController.text.trim(),
+      partyName: auth.user?.username ?? "Party",
+      type: "Pick",
       dateTime: _selectedDateTime,
       note: _noteController.text.trim(),
     );
@@ -118,9 +103,9 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                   children: [
                     Text("New Pickup Request", style: GoogleFonts.syne(fontSize: 18, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 20),
-                    _buildEditableField("Party Name", _partyNameController),
+                    _buildReadOnlyField("Party Name", auth.user?.username ?? ""),
                     const SizedBox(height: 16),
-                    _buildEditableField("Pickup Name/Type", _requestTypeController),
+                    _buildReadOnlyField("Request Type", "Pick"),
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -201,18 +186,21 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
     );
   }
 
-  Widget _buildEditableField(String label, TextEditingController controller) {
+  Widget _buildReadOnlyField(String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            border: Border.all(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(8),
           ),
+          child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         ),
       ],
     );

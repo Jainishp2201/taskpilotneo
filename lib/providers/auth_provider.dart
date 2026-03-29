@@ -12,7 +12,6 @@ class AuthProvider extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
 
-    // Simulate network delay
     await Future.delayed(const Duration(seconds: 1));
 
     bool success = false;

@@ -60,11 +60,10 @@ class TaskProvider extends ChangeNotifier {
       req.status = RequestStatus.completed;
       req.photoPath = photoPath;
       
-      // Automatically add to Wallet (Bills) when completed
       _bills.insert(0, BillModel(
         id: "B${DateTime.now().millisecondsSinceEpoch}",
         partyName: req.partyName,
-        amount: 0.0, // To be filled by employee when taking the bill
+        amount: 0.0,
         kasar: 0.0,
         status: BillStatus.pending,
       ));

@@ -141,7 +141,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Note (Optional)", style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w500)),
+                        Text("Note", style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w500)),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _noteController,

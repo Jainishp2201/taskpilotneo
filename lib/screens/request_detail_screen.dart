@@ -83,7 +83,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           ElevatedButton(
             onPressed: () {
               context.read<TaskProvider>().completeRequest(widget.requestId, path);
-              Navigator.pop(context); // Close dialog
+              Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Request completed!")));
             },
             child: const Text("COMPLETE"),

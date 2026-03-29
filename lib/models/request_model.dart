@@ -3,7 +3,7 @@ enum RequestStatus { pending, accepted, completed }
 class RequestModel {
   final String id;
   final String partyName;
-  final String type; // Pick
+  final String type;
   final DateTime dateTime;
   final String? note;
   RequestStatus status;

@@ -20,7 +20,7 @@ class _BillListScreenState extends State<BillListScreen> {
     final bills = context.watch<TaskProvider>().bills;
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 80, 20, 100),
+      padding: const EdgeInsets.fromLTRB(20, 50, 20, 100),
       itemCount: bills.length,
       itemBuilder: (context, index) {
         final bill = bills[index];

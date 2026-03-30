@@ -25,7 +25,8 @@ class GlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return RepaintBoundary(
+      child: Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: boxShadow ?? [
@@ -49,6 +50,7 @@ class GlassContainer extends StatelessWidget {
             ),
             child: child,
           ),
+        ),
         ),
       ),
     );
@@ -98,8 +100,8 @@ class _AnimatedLiquidBackgroundState extends State<AnimatedLiquidBackground> wit
           child: Stack(
             children: [
               Positioned(
-                top: -100 + (_controller.value * 50),
-                left: -50 + (_controller.value * 100),
+                top: -100 + (_controller.value * 15),
+                left: -50 + (_controller.value * 15),
                 child: Container(
                   width: 300,
                   height: 300,
@@ -110,8 +112,8 @@ class _AnimatedLiquidBackgroundState extends State<AnimatedLiquidBackground> wit
                 ),
               ),
               Positioned(
-                bottom: -50 + ((1 - _controller.value) * 50),
-                right: -100 + ((1 - _controller.value) * 50),
+                bottom: -50 + ((1 - _controller.value) * 15),
+                right: -100 + ((1 - _controller.value) * 15),
                 child: Container(
                   width: 400,
                   height: 400,

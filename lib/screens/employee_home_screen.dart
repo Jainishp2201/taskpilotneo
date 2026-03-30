@@ -30,7 +30,7 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 80, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
           child: GlassContainer(
             padding: const EdgeInsets.all(24),
             blur: 25,

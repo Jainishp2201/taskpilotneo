@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../providers/task_provider.dart';
 import '../models/bill_model.dart';
-import '../widgets/glass_container.dart';
+import '../widgets/neo_container.dart';
 import 'bill_detail_screen.dart';
 
 class BillListScreen extends StatefulWidget {
@@ -41,18 +40,18 @@ class _BillListScreenState extends State<BillListScreen> {
                 )
               );
             },
-            child: GlassContainer(
+            child: NeoContainer(
               padding: const EdgeInsets.all(20),
               blur: 15,
               opacity: 0.4,
-              border: Border.all(color: Colors.white.withOpacity(0.5)),
+              border: Border.all(color: const Color(0xFF111111), width: 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text("Bill ${bill.id}", style: GoogleFonts.syne(fontWeight: FontWeight.bold, color: Colors.grey[600])),
+                      Text("Bill ${bill.id}", style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF111111))),
                       _buildBillStatus(bill.status),
                     ],
                   ),
@@ -62,7 +61,8 @@ class _BillListScreenState extends State<BillListScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.6),
+                      color: const Color(0xFFFDFDF8),
+                      border: Border.all(color: const Color(0xFF111111), width: 2),
                       borderRadius: BorderRadius.circular(12)
                     ),
                     child: Row(
@@ -71,14 +71,14 @@ class _BillListScreenState extends State<BillListScreen> {
                          Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text("Amount", style: TextStyle(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.bold)),
+                            const Text("Amount", style: TextStyle(color: Color(0xFF111111), fontSize: 12, fontWeight: FontWeight.bold)),
                             Text("₹${bill.amount > 0 ? bill.amount : '-'}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text("Discount", style: TextStyle(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.bold)),
+                            const Text("Discount", style: TextStyle(color: Color(0xFF111111), fontSize: 12, fontWeight: FontWeight.bold)),
                             Text("₹${bill.kasar > 0 ? bill.kasar : '-'}", style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                           ],
                         )
@@ -105,14 +105,15 @@ class _BillListScreenState extends State<BillListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color.withOpacity(0.3)),
+        border: Border.all(color: const Color(0xFF111111), width: 2),
       ),
       child: Text(
         status.name.toUpperCase(),
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
       ),
     );
   }
 }
+

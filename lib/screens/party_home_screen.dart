@@ -4,8 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/task_provider.dart';
+import '../providers/ui_state_provider.dart';
 import '../models/request_model.dart';
-import '../widgets/glass_container.dart';
+import '../widgets/neo_container.dart';
 import '../widgets/status_chip.dart';
 import '../utils/toast_utils.dart';
 import 'login_screen.dart';
@@ -19,7 +20,6 @@ class PartyHomeScreen extends StatefulWidget {
 
 class _PartyHomeScreenState extends State<PartyHomeScreen> {
   final _noteController = TextEditingController();
-  DateTime _selectedDateTime = DateTime.now();
 
   @override
   void dispose() {
@@ -28,30 +28,60 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
   }
 
   Future<void> _pickDateTime() async {
+    final uiState = context.read<UiStateProvider>();
+    final selectedDateTime = uiState.partySelectedDateTime;
     final date = await showDatePicker(
       context: context,
-      initialDate: _selectedDateTime,
+      initialDate: selectedDateTime,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 30)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            datePickerTheme: DatePickerThemeData(
+              backgroundColor: const Color(0xFFFDFDF8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: Color(0xFF111111), width: 2),
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
 
     if (date != null) {
       if (!mounted) return;
       final time = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
+        initialTime: TimeOfDay.fromDateTime(selectedDateTime),
+        builder: (context, child) {
+          return Theme(
+            data: Theme.of(context).copyWith(
+              timePickerTheme: TimePickerThemeData(
+                backgroundColor: const Color(0xFFFDFDF8),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: Color(0xFF111111), width: 2),
+                ),
+              ),
+            ),
+            child: child!,
+          );
+        },
       );
 
       if (time != null) {
-        setState(() {
-          _selectedDateTime = DateTime(
+        uiState.setPartySelectedDateTime(
+          DateTime(
             date.year,
             date.month,
             date.day,
             time.hour,
             time.minute,
-          );
-        });
+          ),
+        );
       }
     }
   }
@@ -59,20 +89,19 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
   void _submitRequest() {
     final auth = context.read<AuthProvider>();
     final taskProvider = context.read<TaskProvider>();
+    final uiState = context.read<UiStateProvider>();
 
     final newRequest = RequestModel(
       id: "R${DateTime.now().millisecondsSinceEpoch}",
       partyName: auth.user?.username ?? "Party",
       type: "Pick",
-      dateTime: _selectedDateTime,
+      dateTime: uiState.partySelectedDateTime,
       note: _noteController.text.trim(),
     );
 
     taskProvider.addRequest(newRequest);
     _noteController.clear();
-    setState(() {
-      _selectedDateTime = DateTime.now();
-    });
+    uiState.resetPartySelectedDateTime();
 
     ToastUtils.showCustomToast(context, "New pickup request scheduled!");
   }
@@ -80,6 +109,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthProvider>();
+    final selectedDateTime = context.watch<UiStateProvider>().partySelectedDateTime;
     final requests = context.watch<TaskProvider>().requests.where((r) => r.partyName == auth.user?.username).toList();
 
     return Scaffold(
@@ -93,6 +123,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
             icon: const Icon(Icons.logout, color: Colors.black87),
             onPressed: () {
               auth.logout();
+              context.read<UiStateProvider>().resetSessionUi();
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (_) => const LoginScreen()),
               );
@@ -102,7 +133,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
       ),
       body: Stack(
         children: [
-          const AnimatedLiquidBackground(),
+          const NeoBackground(),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -110,7 +141,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GlassContainer(
+                  NeoContainer(
                     blur: 20,
                     opacity: 0.3,
                     child: Column(
@@ -123,7 +154,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                         _buildReadOnlyField("Service Type", "Pick", icon: Icons.local_shipping_outlined),
                         const SizedBox(height: 20),
                         
-                        Text("Schedule Time", style: TextStyle(color: Colors.grey[800], fontSize: 13, fontWeight: FontWeight.bold)),
+                        const Text("Schedule Time", style: TextStyle(color: Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         InkWell(
                           onTap: _pickDateTime,
@@ -131,18 +162,22 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.6),
-                              border: Border.all(color: Colors.white.withOpacity(0.8)),
+                              color: const Color(0xFFFDFDF8),
+                              border: Border.all(color: const Color(0xFF111111), width: 2),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(DateFormat('dd MMM yyyy \n hh:mm a').format(_selectedDateTime), 
+                                Text(DateFormat('dd MMM yyyy \n hh:mm a').format(selectedDateTime), 
                                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                                 Container(
                                   padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(color: Theme.of(context).primaryColor.withOpacity(0.1), shape: BoxShape.circle),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF7D6),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: const Color(0xFF111111), width: 2),
+                                  ),
                                   child: Icon(Icons.calendar_month, size: 20, color: Theme.of(context).primaryColor),
                                 ),
                               ],
@@ -150,13 +185,13 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        Text("Instructions", style: TextStyle(color: Colors.grey[800], fontSize: 13, fontWeight: FontWeight.bold)),
+                        const Text("Instructions", style: TextStyle(color: Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.6),
+                            color: const Color(0xFFFDFDF8),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withOpacity(0.8)),
+                            border: Border.all(color: const Color(0xFF111111), width: 2),
                           ),
                           child: TextField(
                             controller: _noteController,
@@ -176,9 +211,12 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                             backgroundColor: Theme.of(context).primaryColor,
                             foregroundColor: Colors.white,
                             minimumSize: const Size(double.infinity, 60),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            elevation: 5,
-                            shadowColor: Theme.of(context).primaryColor.withOpacity(0.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              side: const BorderSide(color: Color(0xFF111111), width: 2),
+                            ),
+                            shadowColor: const Color(0xFF111111),
+                            elevation: 4,
                           ),
                           child: const Text("SCHEDULE PICKUP", style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 1.0)),
                         ),
@@ -205,7 +243,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                         final req = requests[index];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: GlassContainer(
+                          child: NeoContainer(
                             blur: 10,
                             opacity: 0.3,
                             padding: const EdgeInsets.all(20),
@@ -213,7 +251,11 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.7), borderRadius: BorderRadius.circular(12)),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF7D6),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFF111111), width: 2),
+                                  ),
                                   child: Icon(Icons.pin_drop_outlined, color: Theme.of(context).primaryColor),
                                 ),
                                 const SizedBox(width: 16),
@@ -223,7 +265,7 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
                                     children: [
                                       Text(req.type.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                                       const SizedBox(height: 4),
-                                      Text(DateFormat('dd MMM • hh:mm a').format(req.dateTime), style: TextStyle(color: Colors.grey[800], fontSize: 12, fontWeight: FontWeight.w600)),
+                                      Text(DateFormat('dd MMM • hh:mm a').format(req.dateTime), style: const TextStyle(color: Color(0xFF111111), fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
@@ -247,20 +289,20 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey[800], fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(label, style: const TextStyle(color: Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.5),
-            border: Border.all(color: Colors.white.withOpacity(0.4)),
+            color: const Color(0xFFFDFDF8),
+            border: Border.all(color: const Color(0xFF111111), width: 2),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 20, color: Colors.grey[700]),
+                Icon(icon, size: 20, color: const Color(0xFF111111)),
                 const SizedBox(width: 12),
               ],
               Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -271,3 +313,4 @@ class _PartyHomeScreenState extends State<PartyHomeScreen> {
     );
   }
 }
+

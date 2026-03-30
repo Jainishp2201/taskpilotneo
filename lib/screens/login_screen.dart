@@ -3,7 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../models/user_model.dart';
 import '../providers/auth_provider.dart';
-import '../widgets/glass_container.dart';
+import '../providers/ui_state_provider.dart';
+import '../widgets/neo_container.dart';
 import '../utils/toast_utils.dart';
 import 'party_home_screen.dart';
 import 'employee_main_screen.dart';
@@ -18,7 +19,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
-  UserRole _selectedRole = UserRole.employee;
 
   @override
   void dispose() {
@@ -30,18 +30,19 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleLogin() async {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
+    final selectedRole = context.read<UiStateProvider>().selectedLoginRole;
 
     if (username.isEmpty || password.isEmpty) {
       ToastUtils.showCustomToast(context, "Username and password are required", isError: true);
       return;
     }
 
-    final success = await context.read<AuthProvider>().login(username, password, _selectedRole);
+    final success = await context.read<AuthProvider>().login(username, password, selectedRole);
 
     if (success) {
       if (!mounted) return;
       ToastUtils.showCustomToast(context, "Welcome back, $username!");
-      Widget nextScreen = _selectedRole == UserRole.employee
+      Widget nextScreen = selectedRole == UserRole.employee
           ? const EmployeeMainScreen()
           : const PartyHomeScreen();
 
@@ -61,10 +62,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final selectedRole = context.watch<UiStateProvider>().selectedLoginRole;
     return Scaffold(
       body: Stack(
         children: [
-          const AnimatedLiquidBackground(),
+          const NeoBackground(),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -82,9 +84,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 10),
                     Text("Field Operations Platform",
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, color: Colors.grey[800], letterSpacing: 1.2)),
+                        style: const TextStyle(fontSize: 14, color: Color(0xFF111111), letterSpacing: 1.2)),
                     const SizedBox(height: 48),
-                    GlassContainer(
+                    NeoContainer(
                       blur: 20,
                       opacity: 0.3,
                       padding: const EdgeInsets.all(32),
@@ -96,22 +98,28 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 24),
                           Container(
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.5),
+                              color: const Color(0xFFFFF7D6),
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0xFF111111), width: 2),
                             ),
                             child: Row(
                               children: [
-                                _RoleButton(
-                                  role: UserRole.employee,
-                                  label: "Employee",
-                                  isSelected: _selectedRole == UserRole.employee,
-                                  onTap: () => setState(() => _selectedRole = UserRole.employee),
+                                Expanded(
+                                  child: _RoleButton(
+                                    role: UserRole.employee,
+                                    label: "Employee",
+                                    isSelected: selectedRole == UserRole.employee,
+                                    onTap: () => context.read<UiStateProvider>().setSelectedLoginRole(UserRole.employee),
+                                  ),
                                 ),
-                                _RoleButton(
-                                  role: UserRole.party,
-                                  label: "Party",
-                                  isSelected: _selectedRole == UserRole.party,
-                                  onTap: () => setState(() => _selectedRole = UserRole.party),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _RoleButton(
+                                    role: UserRole.party,
+                                    label: "Party",
+                                    isSelected: selectedRole == UserRole.party,
+                                    onTap: () => context.read<UiStateProvider>().setSelectedLoginRole(UserRole.party),
+                                  ),
                                 ),
                               ],
                             ),
@@ -129,9 +137,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                   backgroundColor: Theme.of(context).primaryColor,
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(vertical: 18),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                  elevation: 5,
-                                  shadowColor: Theme.of(context).primaryColor.withOpacity(0.5),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: const BorderSide(color: Color(0xFF111111), width: 2),
+                                  ),
+                                  shadowColor: const Color(0xFF111111),
+                                  elevation: 4,
                                 ),
                                 child: auth.isLoading
                                     ? const SizedBox(
@@ -158,9 +169,12 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildTextField(TextEditingController controller, String hint, IconData icon, {bool obscure = false}) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.6),
+        color: const Color(0xFFFDFDF8),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.8)),
+        border: Border.all(color: const Color(0xFF111111), width: 2),
+        boxShadow: const [
+          BoxShadow(color: Color(0xFF111111), offset: Offset(4, 4), blurRadius: 0),
+        ],
       ),
       child: TextField(
         controller: controller,
@@ -168,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
         style: const TextStyle(fontWeight: FontWeight.w500),
         decoration: InputDecoration(
           hintText: hint,
-          prefixIcon: Icon(icon, color: Colors.grey[700]),
+          prefixIcon: Icon(icon, color: const Color(0xFF111111)),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
@@ -192,33 +206,36 @@ class _RoleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: isSelected
-                ? [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 4, spreadRadius: 1)]
-                : [BoxShadow(color: Colors.transparent, blurRadius: 4, spreadRadius: 1)],
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: isSelected ? Theme.of(context).primaryColor : const Color(0xFFF0E9C9),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: const Color(0xFF111111),
+            width: 2,
           ),
-          child: AnimatedDefaultTextStyle(
-            duration: const Duration(milliseconds: 200),
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontFamily: GoogleFonts.inter().fontFamily,
-              color: isSelected ? Theme.of(context).primaryColor : Colors.grey[600],
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-            ),
+          boxShadow: isSelected
+              ? const [BoxShadow(color: Color(0xFF111111), blurRadius: 0, offset: Offset(3, 3))]
+              : const [BoxShadow(color: Color(0xFF111111), blurRadius: 0, offset: Offset(1, 1))],
+        ),
+        child: AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 200),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontFamily: GoogleFonts.inter().fontFamily,
+            color: isSelected ? Colors.white : const Color(0xFF111111),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
           ),
         ),
       ),
     );
   }
 }
+

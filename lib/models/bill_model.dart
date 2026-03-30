@@ -17,3 +17,4 @@ class BillModel {
     this.collectedAmount,
   });
 }
+

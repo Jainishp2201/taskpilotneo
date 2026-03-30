@@ -4,9 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/task_provider.dart';
+import '../providers/ui_state_provider.dart';
 import '../models/request_model.dart';
 import '../widgets/status_chip.dart';
-import '../widgets/glass_container.dart';
+import '../widgets/neo_container.dart';
 import 'request_detail_screen.dart';
 
 class EmployeeHomeScreen extends StatefulWidget {
@@ -17,13 +18,12 @@ class EmployeeHomeScreen extends StatefulWidget {
 }
 
 class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
-  RequestStatus? _currentFilter;
-
   @override
   Widget build(BuildContext context) {
     final auth = context.read<AuthProvider>();
+    final uiState = context.watch<UiStateProvider>();
     final taskProvider = context.watch<TaskProvider>();
-    final requests = taskProvider.getFilteredRequests(_currentFilter);
+    final requests = taskProvider.getFilteredRequests(uiState.employeeFilter);
     final pendingCount = taskProvider.requests.where((r) => r.status == RequestStatus.pending).length;
     final acceptedCount = taskProvider.requests.where((r) => r.status == RequestStatus.accepted).length;
 
@@ -31,7 +31,7 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
-          child: GlassContainer(
+          child: NeoContainer(
             padding: const EdgeInsets.all(24),
             blur: 25,
             opacity: 0.15,
@@ -42,7 +42,7 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                     style: GoogleFonts.syne(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87)),
                 const SizedBox(height: 8),
                 Text("Here's your field status for today.", 
-                    style: TextStyle(color: Colors.grey[800], fontSize: 14)),
+                    style: const TextStyle(color: Color(0xFF111111), fontSize: 14)),
                 const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -83,11 +83,11 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                           )
                         );
                       },
-                      child: GlassContainer(
+                      child: NeoContainer(
                         padding: const EdgeInsets.all(20),
                         blur: 15,
                         opacity: 0.4,
-                        border: Border.all(color: Colors.white.withOpacity(0.5)),
+                        border: Border.all(color: const Color(0xFF111111), width: 2),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -106,12 +106,16 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.5), borderRadius: BorderRadius.circular(8)),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF7D6),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: const Color(0xFF111111), width: 2),
+                                  ),
                                   child: Icon(Icons.calendar_today, size: 16, color: Theme.of(context).primaryColor),
                                 ),
                                 const SizedBox(width: 12),
                                 Text(DateFormat('dd MMM yyyy • hh:mm a').format(req.dateTime), 
-                                    style: TextStyle(color: Colors.grey[800], fontSize: 13, fontWeight: FontWeight.w600)),
+                                    style: const TextStyle(color: Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.w600)),
                               ],
                             ),
                             if (req.acceptedBy != null) ...[
@@ -119,9 +123,9 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: Colors.blueAccent.withOpacity(0.1), 
+                                    color: const Color(0xFFB7D4FF), 
                                     borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: Colors.blueAccent.withOpacity(0.3))
+                                    border: Border.all(color: const Color(0xFF111111), width: 2),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -152,9 +156,9 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
         margin: const EdgeInsets.symmetric(horizontal: 6),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.6),
+          color: const Color(0xFFFDFDF8),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withOpacity(0.8)),
+          border: Border.all(color: const Color(0xFF111111), width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,10 +177,10 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.inbox_outlined, size: 80, color: Colors.grey.withOpacity(0.5)),
+          const Icon(Icons.inbox_outlined, size: 80, color: Color(0xFF8B8B8B)),
           const SizedBox(height: 16),
-          Text("No requests found", style: GoogleFonts.syne(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey[600])),
-          Text("Take a break, you earned it.", style: TextStyle(color: Colors.grey[500])),
+          const Text("No requests found", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF111111))),
+          const Text("Take a break, you earned it.", style: TextStyle(color: Color(0xFF111111))),
         ],
       ),
     );
@@ -190,33 +194,32 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
-          _filterChip("All", null),
-          _filterChip("Pending", RequestStatus.pending),
-          _filterChip("In Progress", RequestStatus.accepted),
-          _filterChip("Completed", RequestStatus.completed),
+          _filterChip(context, "All", null),
+          _filterChip(context, "Pending", RequestStatus.pending),
+          _filterChip(context, "In Progress", RequestStatus.accepted),
+          _filterChip(context, "Completed", RequestStatus.completed),
         ],
       ),
     );
   }
 
-  Widget _filterChip(String label, RequestStatus? status) {
-    bool isSelected = _currentFilter == status;
+  Widget _filterChip(BuildContext context, String label, RequestStatus? status) {
+    final uiState = context.watch<UiStateProvider>();
+    bool isSelected = uiState.employeeFilter == status;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: FilterChip(
         label: Text(label),
         selected: isSelected,
         onSelected: (val) {
-          setState(() {
-            _currentFilter = status;
-          });
+          context.read<UiStateProvider>().setEmployeeFilter(status);
         },
-        backgroundColor: Colors.white.withOpacity(0.4),
+        backgroundColor: const Color(0xFFFDFDF8),
         selectedColor: Theme.of(context).primaryColor,
         checkmarkColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: isSelected ? Theme.of(context).primaryColor : Colors.white.withOpacity(0.8))
+          side: const BorderSide(color: Color(0xFF111111), width: 2),
         ),
         labelStyle: TextStyle(
           color: isSelected ? Colors.white : Colors.black87,
@@ -226,3 +229,4 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
     );
   }
 }
+

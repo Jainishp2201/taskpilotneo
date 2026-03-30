@@ -9,7 +9,7 @@ import '../providers/auth_provider.dart';
 import '../providers/task_provider.dart';
 import '../models/request_model.dart';
 import '../widgets/status_chip.dart';
-import '../widgets/glass_container.dart';
+import '../widgets/neo_container.dart';
 import '../utils/toast_utils.dart';
 
 class RequestDetailScreen extends StatefulWidget {
@@ -26,8 +26,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   Future<void> _handleComplete() async {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => GlassContainer(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      builder: (context) => NeoContainer(
         blur: 30,
         opacity: 0.6,
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -35,7 +35,16 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
+              const SizedBox(
+                width: 40,
+                height: 4,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xFF111111),
+                    borderRadius: BorderRadius.all(Radius.circular(2)),
+                  ),
+                ),
+              ),
               const SizedBox(height: 16),
               Text("Capture Proof", style: GoogleFonts.syne(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 20),
@@ -56,9 +65,9 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.5),
+          color: const Color(0xFFFDFDF8),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.8)),
+          border: Border.all(color: const Color(0xFF111111), width: 2),
         ),
         child: Row(
           children: [
@@ -85,8 +94,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: GlassContainer(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        child: NeoContainer(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -122,7 +131,12 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                         backgroundColor: const Color(0xFF00B87A),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: const BorderSide(color: Color(0xFF111111), width: 2),
+                        ),
+                        shadowColor: const Color(0xFF111111),
+                        elevation: 4,
                       ),
                       onPressed: () {
                         context.read<TaskProvider>().completeRequest(widget.requestId, path);
@@ -161,7 +175,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       ),
       body: Stack(
         children: [
-          const AnimatedLiquidBackground(),
+          const NeoBackground(),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -176,7 +190,11 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                       if (req.acceptedBy != null) 
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(color: Colors.blueAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFB7D4FF),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFF111111), width: 2),
+                          ),
                           child: Text("Assigned to: ${req.acceptedBy}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
                         ),
                     ],
@@ -184,11 +202,11 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                   const SizedBox(height: 24),
                   Text(req.partyName, style: GoogleFonts.syne(fontSize: 28, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
-                  Text(DateFormat('EEEE, dd MMMM yyyy').format(req.dateTime), style: TextStyle(color: Colors.grey[700], fontSize: 16)),
-                  Text(DateFormat('hh:mm a').format(req.dateTime), style: TextStyle(color: Colors.grey[700], fontSize: 14, fontWeight: FontWeight.bold)),
+                  Text(DateFormat('EEEE, dd MMMM yyyy').format(req.dateTime), style: const TextStyle(color: Color(0xFF111111), fontSize: 16)),
+                  Text(DateFormat('hh:mm a').format(req.dateTime), style: const TextStyle(color: Color(0xFF111111), fontSize: 14, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 32),
                   
-                  GlassContainer(
+                  NeoContainer(
                     blur: 15,
                     opacity: 0.3,
                     child: Column(
@@ -196,22 +214,22 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                         _detailItem(Icons.local_shipping_outlined, "Type", req.type),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12.0),
-                          child: Divider(color: Colors.black.withOpacity(0.1)),
+                          child: const Divider(color: Color(0xFF111111)),
                         ),
                         _detailItem(Icons.notes_outlined, "Notes", req.note == null || req.note!.isEmpty ? "No internal notes." : req.note!),
                         if (req.photoPath != null) ...[
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 12.0),
-                            child: Divider(color: Colors.black.withOpacity(0.1)),
+                            child: const Divider(color: Color(0xFF111111)),
                           ),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.verified_outlined, color: Colors.grey[600], size: 20),
+                                  const Icon(Icons.verified_outlined, color: Color(0xFF111111), size: 20),
                                   const SizedBox(width: 12),
-                                  Text("Proof of Completion", style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w600)),
+                                  const Text("Proof of Completion", style: TextStyle(color: Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.w600)),
                                 ],
                               ),
                               const SizedBox(height: 12),
@@ -238,9 +256,12 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                         backgroundColor: Theme.of(context).primaryColor,
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 60),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 5,
-                        shadowColor: Theme.of(context).primaryColor.withOpacity(0.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: const BorderSide(color: Color(0xFF111111), width: 2),
+                        ),
+                        shadowColor: const Color(0xFF111111),
+                        elevation: 4,
                       ),
                       child: const Text("ACCEPT TASK", style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.0)),
                     ),
@@ -253,9 +274,12 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                         backgroundColor: const Color(0xFF00B87A),
                         foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 60),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 5,
-                        shadowColor: const Color(0xFF00B87A).withOpacity(0.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: const BorderSide(color: Color(0xFF111111), width: 2),
+                        ),
+                        shadowColor: const Color(0xFF111111),
+                        elevation: 4,
                       ),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -281,13 +305,13 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: Colors.grey[600], size: 20),
+        Icon(icon, color: const Color(0xFF111111), size: 20),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(label, style: const TextStyle(color: Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
             ],
@@ -297,3 +321,4 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     );
   }
 }
+

@@ -4,9 +4,11 @@ import '../models/user_model.dart';
 class AuthProvider extends ChangeNotifier {
   UserModel? _user;
   bool _isLoading = false;
+  String? _savedProfilePhotoPath;
 
   UserModel? get user => _user;
   bool get isLoading => _isLoading;
+  String? get savedProfilePhotoPath => _savedProfilePhotoPath;
 
   Future<bool> login(String username, String password, UserRole role) async {
     _isLoading = true;
@@ -30,6 +32,13 @@ class AuthProvider extends ChangeNotifier {
 
   void logout() {
     _user = null;
+    _savedProfilePhotoPath = null;
+    notifyListeners();
+  }
+
+  void saveProfilePhotoPath(String imagePath) {
+    _savedProfilePhotoPath = imagePath;
     notifyListeners();
   }
 }
+

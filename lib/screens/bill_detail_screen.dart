@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../providers/task_provider.dart';
 import '../models/bill_model.dart';
-import '../widgets/glass_container.dart';
+import '../widgets/neo_container.dart';
 import '../utils/toast_utils.dart';
 
 class BillDetailScreen extends StatefulWidget {
@@ -30,17 +30,18 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
 
   void _shareReceipt(BillModel bill) {
     final netAmount = bill.amount - bill.kasar;
+    final collectedAmount = bill.collectedAmount ?? netAmount;
     final text = "Payment Receipt\n"
         "--------------------------\n"
         "Party: ${bill.partyName}\n"
         "Bill Amount: ₹${bill.amount}\n"
         "Discount (Kasar): ₹${bill.kasar}\n"
         "Net Payable: ₹$netAmount\n"
-        "Collected: ₹${bill.collectedAmount}\n"
+        "Collected: ₹$collectedAmount\n"
         "Status: ${bill.status.name.toUpperCase()}\n"
         "--------------------------\n"
         "Thank you!";
-    Share.share(text);
+    SharePlus.instance.share(ShareParams(text: text));
   }
 
   @override
@@ -70,7 +71,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
       ),
       body: Stack(
         children: [
-          const AnimatedLiquidBackground(),
+          const NeoBackground(),
           SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -79,18 +80,18 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(bill.partyName, style: GoogleFonts.syne(fontSize: 28, fontWeight: FontWeight.w700)),
-                  Text("Bill ID: ${bill.id}", style: TextStyle(color: Colors.grey[700], fontSize: 14)),
+                  Text("Bill ID: ${bill.id}", style: const TextStyle(color: Color(0xFF111111), fontSize: 14)),
                   const SizedBox(height: 32),
                   
-                  GlassContainer(
+                  NeoContainer(
                     blur: 15,
                     opacity: 0.3,
                     child: Column(
                       children: [
                          _rowItem("Bill Amount", "₹${bill.amount}", isBold: true, size: 18),
-                         Padding(padding: const EdgeInsets.symmetric(vertical: 8.0), child: Divider(color: Colors.black.withOpacity(0.05))),
+                         const Padding(padding: EdgeInsets.symmetric(vertical: 8.0), child: Divider(color: Color(0xFF111111))),
                          _rowItem("Discount Applied", "₹${bill.kasar}", color: Colors.green[700]),
-                         Padding(padding: const EdgeInsets.symmetric(vertical: 8.0), child: Divider(color: Colors.black.withOpacity(0.05))),
+                         const Padding(padding: EdgeInsets.symmetric(vertical: 8.0), child: Divider(color: Color(0xFF111111))),
                          _rowItem("Current Status", bill.status.name.toUpperCase(), color: _getStatusColor(bill.status), isBold: true),
                       ],
                     ),
@@ -100,7 +101,7 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                   if (bill.status == BillStatus.pending) ...[
                       Text("Process Collection", style: GoogleFonts.syne(fontSize: 20, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 16),
-                      GlassContainer(
+                      NeoContainer(
                         blur: 10,
                         opacity: 0.2,
                         padding: const EdgeInsets.all(20),
@@ -141,19 +142,23 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                           backgroundColor: Theme.of(context).primaryColor,
                           foregroundColor: Colors.white,
                           minimumSize: const Size(double.infinity, 60),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          elevation: 5,
-                          shadowColor: Theme.of(context).primaryColor.withOpacity(0.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            side: const BorderSide(color: Color(0xFF111111), width: 2),
+                          ),
+                          shadowColor: const Color(0xFF111111),
+                          elevation: 4,
                         ),
                         child: const Text("MARK TAKEN & COLLECT", style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.0)),
                       ),
                       const SizedBox(height: 40),
                   ],
                   if (bill.status == BillStatus.taken) 
-                    GlassContainer(
+                    NeoContainer(
                       blur: 20,
-                      opacity: 0.6,
+                      opacity: 1,
                       backgroundColor: const Color(0xFF00B87A),
+                      border: Border.all(color: const Color(0xFF111111), width: 2.4),
                       padding: const EdgeInsets.all(32),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,7 +167,11 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
                           const SizedBox(height: 16),
                           const Text("Payment Collected", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.white)),
                           const SizedBox(height: 8),
-                          Text("Total Received: ₹${bill.collectedAmount}", textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.normal)),
+                          Text(
+                            "Total Received: ₹${bill.collectedAmount ?? (bill.amount - bill.kasar)}",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
+                          ),
                         ],
                       ),
                     ),
@@ -187,13 +196,13 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: isAccent ? Theme.of(context).primaryColor : Colors.grey[700], fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(label, style: TextStyle(color: isAccent ? Theme.of(context).primaryColor : const Color(0xFF111111), fontSize: 13, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.6),
+            color: const Color(0xFFFDFDF8),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withOpacity(0.8)),
+            border: Border.all(color: const Color(0xFF111111), width: 2),
           ),
           child: TextField(
             controller: controller,
@@ -215,9 +224,10 @@ class _BillDetailScreenState extends State<BillDetailScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey[600], fontWeight: FontWeight.w600)),
+        Text(label, style: const TextStyle(color: Color(0xFF111111), fontWeight: FontWeight.w600)),
         Text(value, style: TextStyle(fontWeight: isBold ? FontWeight.w800 : FontWeight.w600, fontSize: size, color: color ?? Colors.black87)),
       ],
     );
   }
 }
+

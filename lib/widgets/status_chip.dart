@@ -17,14 +17,22 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color.withOpacity(0.32)),
+        border: Border.all(color: const Color(0xFF111111), width: 2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0xFF111111),
+            offset: Offset(2, 2),
+            blurRadius: 0,
+          )
+        ],
       ),
       child: Text(
         status.name.toUpperCase(),
-        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.5),
+        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.5),
       ),
     );
   }
 }
+

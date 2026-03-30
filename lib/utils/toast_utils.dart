@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 class ToastUtils {
   static void showCustomToast(BuildContext context, String message, {bool isError = false}) {
     final overlay = Overlay.of(context);
+    final bgColor = isError ? const Color(0xFFE74C3C) : const Color(0xFF00B87A);
     final overlayEntry = OverlayEntry(
       builder: (context) => Positioned(
         top: MediaQuery.of(context).padding.top + 20,
@@ -24,13 +25,14 @@ class ToastUtils {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       decoration: BoxDecoration(
-                        color: (isError ? const Color(0xFFE8414A) : const Color(0xFF00B87A)).withOpacity(0.9),
-                        borderRadius: BorderRadius.circular(16),
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF111111), width: 2),
                         boxShadow: [
                           BoxShadow(
-                            color: (isError ? const Color(0xFFE8414A) : const Color(0xFF00B87A)).withOpacity(0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
+                            color: const Color(0xFF111111),
+                            blurRadius: 0,
+                            offset: const Offset(4, 4),
                           ),
                         ],
                       ),
@@ -65,3 +67,4 @@ class ToastUtils {
     });
   }
 }
+

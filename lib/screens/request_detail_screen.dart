@@ -9,6 +9,8 @@ import '../providers/auth_provider.dart';
 import '../providers/task_provider.dart';
 import '../models/request_model.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/glass_container.dart';
+import '../utils/toast_utils.dart';
 
 class RequestDetailScreen extends StatefulWidget {
   final String requestId;
@@ -24,27 +26,46 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   Future<void> _handleComplete() async {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+      backgroundColor: Colors.transparent,
+      builder: (context) => GlassContainer(
+        blur: 30,
+        opacity: 0.6,
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+        child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text("Capture Proof", style: GoogleFonts.syne(fontSize: 18, fontWeight: FontWeight.bold)),
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[400], borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 16),
+              Text("Capture Proof", style: GoogleFonts.syne(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 20),
-              ListTile(
-                leading: const Icon(Icons.camera_alt),
-                title: const Text("Take Photo"),
-                onTap: () => _pickImage(ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text("Pick from Gallery"),
-                onTap: () => _pickImage(ImageSource.gallery),
-              ),
+              _buildBottomSheetAction(Icons.camera_alt_outlined, "Take Photo", () => _pickImage(ImageSource.camera)),
+              const SizedBox(height: 12),
+              _buildBottomSheetAction(Icons.photo_library_outlined, "Pick from Gallery", () => _pickImage(ImageSource.gallery)),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomSheetAction(IconData icon, String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withOpacity(0.8)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: Theme.of(context).primaryColor),
+            const SizedBox(width: 16),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+          ],
         ),
       ),
     );
@@ -63,32 +84,59 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   void _showConfirmationDialog(String path) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Complete Request?"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text("This will mark the request as completed with the selected proof."),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: kIsWeb 
-                ? Image.network(path, height: 150, fit: BoxFit.cover)
-                : Image.file(File(path), height: 150, fit: BoxFit.cover),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
-          ElevatedButton(
-            onPressed: () {
-              context.read<TaskProvider>().completeRequest(widget.requestId, path);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Request completed!")));
-            },
-            child: const Text("COMPLETE"),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: GlassContainer(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text("Complete Task", style: GoogleFonts.syne(fontSize: 22, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              const Text("Are you sure you want to mark this request as completed with this proof?",
+                  style: TextStyle(color: Colors.black87), textAlign: TextAlign.center),
+              const SizedBox(height: 20),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: kIsWeb 
+                  ? Image.network(path, height: 160, width: double.infinity, fit: BoxFit.cover)
+                  : Image.file(File(path), height: 160, width: double.infinity, fit: BoxFit.cover),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () => Navigator.pop(context), 
+                      child: const Text("CANCEL", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00B87A),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: () {
+                        context.read<TaskProvider>().completeRequest(widget.requestId, path);
+                        Navigator.pop(context);
+                        ToastUtils.showCustomToast(context, "Request successfully completed!");
+                      },
+                      child: const Text("CONFIRM", style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -97,106 +145,155 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   Widget build(BuildContext context) {
     final taskProvider = context.watch<TaskProvider>();
     final auth = context.read<AuthProvider>();
-    final req = taskProvider.requests.firstWhere((r) => r.id == widget.requestId);
+    final int requestIndex = taskProvider.requests.indexWhere((r) => r.id == widget.requestId);
+    if (requestIndex == -1) {
+      return Scaffold(appBar: AppBar(title: const Text("Not Found")), body: const Center(child: Text("Request not found")));
+    }
+    final req = taskProvider.requests[requestIndex];
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Text("Request Details", style: GoogleFonts.syne(fontWeight: FontWeight.w700)),
+        title: Text("Task Details", style: GoogleFonts.syne(fontWeight: FontWeight.w700, color: Colors.black)),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black87),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                StatusChip(status: req.status),
-                if (req.acceptedBy != null) 
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.blue[50], borderRadius: BorderRadius.circular(4)),
-                    child: Text("Accepted by: ${req.acceptedBy}", style: const TextStyle(fontSize: 11, color: Colors.blue)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Text(req.partyName, style: GoogleFonts.syne(fontSize: 24, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Text(DateFormat('EEEE, dd MMMM yyyy, hh:mm a').format(req.dateTime), style: TextStyle(color: Colors.grey[600])),
-            const SizedBox(height: 32),
-            _buildInfoCard(
-              children: [
-                _detailItem("Type", req.type),
-                const Divider(),
-                _detailItem("Notes", req.note ?? "No notes provided"),
-              ],
-            ),
-            if (req.photoPath != null) ...[
-                const SizedBox(height: 32),
-                Text("Completion Proof", style: GoogleFonts.syne(fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: kIsWeb
-                    ? Image.network(req.photoPath!, height: 200, width: double.infinity, fit: BoxFit.cover)
-                    : Image.file(File(req.photoPath!), height: 200, width: double.infinity, fit: BoxFit.cover),
-                ),
-            ],
-            const SizedBox(height: 48),
-            if (req.status == RequestStatus.pending)
-              ElevatedButton(
-                onPressed: () {
-                  taskProvider.acceptRequest(req.id, auth.user?.username ?? "Employee");
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Request accepted!")));
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 54),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text("ACCEPT REQUEST", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-            if (req.status == RequestStatus.accepted)
-              ElevatedButton(
-                onPressed: _handleComplete,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00B87A),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 54),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: const Text("COMPLETE REQUEST", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoCard({required List<Widget> children}) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3E1DC)),
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _detailItem(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: Stack(
         children: [
-          SizedBox(width: 80, child: Text(label, style: TextStyle(color: Colors.grey[500], fontSize: 13, fontWeight: FontWeight.w500))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14))),
+          const AnimatedLiquidBackground(),
+          SafeArea(
+            bottom: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      StatusChip(status: req.status),
+                      if (req.acceptedBy != null) 
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(color: Colors.blueAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+                          child: Text("Assigned to: ${req.acceptedBy}", style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Text(req.partyName, style: GoogleFonts.syne(fontSize: 28, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Text(DateFormat('EEEE, dd MMMM yyyy').format(req.dateTime), style: TextStyle(color: Colors.grey[700], fontSize: 16)),
+                  Text(DateFormat('hh:mm a').format(req.dateTime), style: TextStyle(color: Colors.grey[700], fontSize: 14, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 32),
+                  
+                  GlassContainer(
+                    blur: 15,
+                    opacity: 0.3,
+                    child: Column(
+                      children: [
+                        _detailItem(Icons.local_shipping_outlined, "Type", req.type),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12.0),
+                          child: Divider(color: Colors.black.withOpacity(0.1)),
+                        ),
+                        _detailItem(Icons.notes_outlined, "Notes", req.note == null || req.note!.isEmpty ? "No internal notes." : req.note!),
+                        if (req.photoPath != null) ...[
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12.0),
+                            child: Divider(color: Colors.black.withOpacity(0.1)),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.verified_outlined, color: Colors.grey[600], size: 20),
+                                  const SizedBox(width: 12),
+                                  Text("Proof of Completion", style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: kIsWeb
+                                  ? Image.network(req.photoPath!, height: 200, width: double.infinity, fit: BoxFit.cover)
+                                  : Image.file(File(req.photoPath!), height: 200, width: double.infinity, fit: BoxFit.cover),
+                              ),
+                            ],
+                          )
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 48),
+                  if (req.status == RequestStatus.pending) ...[
+                    ElevatedButton(
+                      onPressed: () {
+                        taskProvider.acceptRequest(req.id, auth.user?.username ?? "Employee");
+                        ToastUtils.showCustomToast(context, "You accepted the request!");
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Theme.of(context).primaryColor,
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 60),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 5,
+                        shadowColor: Theme.of(context).primaryColor.withOpacity(0.5),
+                      ),
+                      child: const Text("ACCEPT TASK", style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.0)),
+                    ),
+                    const SizedBox(height: 40),
+                  ],
+                  if (req.status == RequestStatus.accepted) ...[
+                    ElevatedButton(
+                      onPressed: _handleComplete,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00B87A),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 60),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                        elevation: 5,
+                        shadowColor: const Color(0xFF00B87A).withOpacity(0.5),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.camera_alt, color: Colors.white),
+                          SizedBox(width: 12),
+                          Text("COMPLETE TASK", style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.0)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _detailItem(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: Colors.grey[600], size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 13, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

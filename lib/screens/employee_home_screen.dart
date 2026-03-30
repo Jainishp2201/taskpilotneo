@@ -6,9 +6,8 @@ import '../providers/auth_provider.dart';
 import '../providers/task_provider.dart';
 import '../models/request_model.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/glass_container.dart';
 import 'request_detail_screen.dart';
-import 'bill_list_screen.dart';
-import 'login_screen.dart';
 
 class EmployeeHomeScreen extends StatefulWidget {
   const EmployeeHomeScreen({super.key});
@@ -25,50 +24,70 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
     final auth = context.read<AuthProvider>();
     final taskProvider = context.watch<TaskProvider>();
     final requests = taskProvider.getFilteredRequests(_currentFilter);
+    final pendingCount = taskProvider.requests.where((r) => r.status == RequestStatus.pending).length;
+    final acceptedCount = taskProvider.requests.where((r) => r.status == RequestStatus.accepted).length;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text("Field Requests", style: GoogleFonts.syne(fontWeight: FontWeight.w700)),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const BillListScreen()),
-              );
-            },
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 80, 20, 20),
+          child: GlassContainer(
+            padding: const EdgeInsets.all(24),
+            blur: 25,
+            opacity: 0.15,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text("Hello, ${auth.user?.username ?? 'Employee'}!", 
+                    style: GoogleFonts.syne(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.black87)),
+                const SizedBox(height: 8),
+                Text("Here's your field status for today.", 
+                    style: TextStyle(color: Colors.grey[800], fontSize: 14)),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildStatCard("Pending", pendingCount, const Color(0xFFE8960A)),
+                    _buildStatCard("In Progress", acceptedCount, const Color(0xFF027DFD)),
+                  ],
+                ),
+              ],
+            ),
           ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              auth.logout();
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildFilterBar(),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: requests.length,
-              itemBuilder: (context, index) {
-                final req = requests[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => RequestDetailScreen(requestId: req.id)),
-                      );
-                    },
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16.0),
+        ),
+        
+        _buildFilterBar(),
+        
+        Expanded(
+          child: requests.isEmpty 
+            ? _buildEmptyState() 
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
+                itemCount: requests.length,
+                itemBuilder: (context, index) {
+                  final req = requests[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          PageRouteBuilder(
+                            pageBuilder: (context, animation, secondaryAnimation) => RequestDetailScreen(requestId: req.id),
+                            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                              const begin = Offset(1.0, 0.0);
+                              const end = Offset.zero;
+                              final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: Curves.easeOutQuart));
+                              return SlideTransition(position: animation.drive(tween), child: child);
+                            },
+                          )
+                        );
+                      },
+                      child: GlassContainer(
+                        padding: const EdgeInsets.all(20),
+                        blur: 15,
+                        opacity: 0.4,
+                        border: Border.all(color: Colors.white.withOpacity(0.5)),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -76,44 +95,88 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
-                                  child: Text(req.partyName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                                  child: Text(req.partyName, 
+                                      style: GoogleFonts.syne(fontWeight: FontWeight.w700, fontSize: 18)),
                                 ),
                                 StatusChip(status: req.status),
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 16),
                             Row(
                               children: [
-                                Icon(Icons.calendar_today, size: 14, color: Colors.grey[600]),
-                                const SizedBox(width: 8),
-                                Text(DateFormat('dd MMM yyyy, hh:mm a').format(req.dateTime), style: TextStyle(color: Colors.grey[600], fontSize: 13)),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(Icons.local_shipping_outlined, size: 14, color: Colors.grey[600]),
-                                const SizedBox(width: 8),
-                                Text(req.type, style: TextStyle(color: Colors.grey[600], fontSize: 13)),
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.5), borderRadius: BorderRadius.circular(8)),
+                                  child: Icon(Icons.calendar_today, size: 16, color: Theme.of(context).primaryColor),
+                                ),
+                                const SizedBox(width: 12),
+                                Text(DateFormat('dd MMM yyyy • hh:mm a').format(req.dateTime), 
+                                    style: TextStyle(color: Colors.grey[800], fontSize: 13, fontWeight: FontWeight.w600)),
                               ],
                             ),
                             if (req.acceptedBy != null) ...[
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 16),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(4)),
-                                  child: Text("Assigned to: ${req.acceptedBy}", style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blueAccent.withOpacity(0.1), 
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: Colors.blueAccent.withOpacity(0.3))
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.person, size: 14, color: Colors.blueAccent),
+                                      const SizedBox(width: 6),
+                                      Text("Assigned to: ${req.acceptedBy}", 
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+                                    ],
+                                  ),
                                 ),
                             ],
                           ],
                         ),
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
+                  );
+                },
+              ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatCard(String label, int count, Color color) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withOpacity(0.8)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(count.toString(), style: GoogleFonts.syne(fontSize: 32, fontWeight: FontWeight.bold, color: color)),
+            const SizedBox(height: 4),
+            Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black54)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.inbox_outlined, size: 80, color: Colors.grey.withOpacity(0.5)),
+          const SizedBox(height: 16),
+          Text("No requests found", style: GoogleFonts.syne(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.grey[600])),
+          Text("Take a break, you earned it.", style: TextStyle(color: Colors.grey[500])),
         ],
       ),
     );
@@ -121,15 +184,15 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
 
   Widget _buildFilterBar() {
     return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      height: 50,
+      margin: const EdgeInsets.only(bottom: 10),
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           _filterChip("All", null),
           _filterChip("Pending", RequestStatus.pending),
-          _filterChip("Accepted", RequestStatus.accepted),
+          _filterChip("In Progress", RequestStatus.accepted),
           _filterChip("Completed", RequestStatus.completed),
         ],
       ),
@@ -148,11 +211,16 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
             _currentFilter = status;
           });
         },
-        selectedColor: Theme.of(context).primaryColor.withOpacity(0.12),
-        checkmarkColor: Theme.of(context).primaryColor,
+        backgroundColor: Colors.white.withOpacity(0.4),
+        selectedColor: Theme.of(context).primaryColor,
+        checkmarkColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: isSelected ? Theme.of(context).primaryColor : Colors.white.withOpacity(0.8))
+        ),
         labelStyle: TextStyle(
-          color: isSelected ? Theme.of(context).primaryColor : Colors.black,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? Colors.white : Colors.black87,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
         ),
       ),
     );

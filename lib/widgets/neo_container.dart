@@ -43,7 +43,6 @@ class NeoContainer extends StatelessWidget {
           child: Container(
             padding: padding,
             decoration: BoxDecoration(
-              // Keep surfaces fully solid to avoid any gray overlay artifacts.
               color: backgroundColor,
               borderRadius: BorderRadius.circular(borderRadius),
               border: border ?? Border.all(color: const Color(0xFF111111), width: 2.4),
@@ -76,11 +75,6 @@ class _NeoBackgroundState extends State<NeoBackground> {
             top: -22,
             left: -18,
             child: _accentBlock(const Color(0xFFFFD84D), 62),
-          ),
-          Positioned(
-            right: 32,
-            top: 140,
-            child: _accentBlock(const Color(0xFF63A5FF), 56),
           ),
           Positioned(
             bottom: 110,

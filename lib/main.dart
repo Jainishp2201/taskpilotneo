@@ -30,8 +30,8 @@ class TaskpilotApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2962FF),
-          primary: const Color(0xFF2962FF),
+          seedColor: const Color(0xFF4B73D9),
+          primary: const Color(0xFF4B73D9),
           secondary: const Color(0xFFFF8F66),
           surface: const Color(0xFFF4F1E8),
         ),
@@ -78,7 +78,7 @@ class TaskpilotApp extends StatelessWidget {
         ),
         chipTheme: ChipThemeData(
           backgroundColor: const Color(0xFFFDFDF8),
-          selectedColor: const Color(0xFF2962FF),
+          selectedColor: const Color(0xFF4B73D9),
           disabledColor: const Color(0xFFEAE5D7),
           labelStyle: const TextStyle(
             color: Color(0xFF111111),
@@ -107,12 +107,12 @@ class TaskpilotApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF2962FF), width: 2.2),
+            borderSide: const BorderSide(color: Color(0xFF111111), width: 2),
           ),
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF2962FF),
+            backgroundColor: const Color(0xFF4B73D9),
             foregroundColor: Colors.white,
             elevation: 4,
             shape: RoundedRectangleBorder(
